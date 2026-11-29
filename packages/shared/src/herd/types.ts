@@ -136,3 +136,27 @@ export interface ColorMarkingRow {
   name: string;
   description: string | null;
 }
+
+/** A death in the herd, as listed. Yes / no fields come as 'yes' | 'no'. */
+export interface MortalityRow {
+  key: string;
+  animalKey: string;
+  animalName: string;
+  deathDate: string;
+  batchKey: string | null;
+  batchName: string | null;
+  causeOfDeath: string | null;
+  description: string | null;
+  autopsyPerformed: 'yes' | 'no';
+  autopsyFindings: string | null;
+  bookValue: number | null;
+  insuranceClaim: 'yes' | 'no';
+  insuranceAmount: number | null;
+  disposalMethod: string | null;
+  disposalDate: string | null;
+  disposalCost: number | null;
+  veterinarian: string | null;
+  reportedByName: string | null;
+  notes: string | null;
+  image: string | null;
+}

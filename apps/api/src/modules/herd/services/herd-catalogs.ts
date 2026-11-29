@@ -1,11 +1,11 @@
 import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
+import { alias, type PgColumn } from 'drizzle-orm/pg-core';
 import { db, validationError } from '../../../core';
 import { users } from '../../../db/schema';
 import { supplierCatalog, suppliers } from '../../distribution';
 import { Catalog } from '../../catalog';
 import { assertWithinLimit } from '../../subscriptions';
-import { animalMovements, animals, animalStatusHistory, batches, breeds, colorMarkings, pens, penTypes, warehouses, weightRecords, weightTargets } from '../models';
+import { animalMovements, animals, animalStatusHistory, batches, breeds, colorMarkings, mortalityRecords, pens, penTypes, warehouses, weightRecords, weightTargets } from '../models';
 
 /** Animals still on the farm — what the plan's animal limit counts. */
 export async function countAnimals(farmId: string) {
@@ -211,12 +211,13 @@ export const animalCatalog: Catalog = new Catalog({
     { table: animals, column: animals.motherId, label: 'offspring record' },
     { table: animals, column: animals.fatherId, label: 'offspring record' },
   ],
-  // An animal's weight records, targets, movements and status changes go with it.
+  // An animal's weight records, targets, movements, status changes and mortality record go with it.
   cascade: [
     { table: weightRecords, column: weightRecords.animalId },
     { table: weightTargets, column: weightTargets.animalId },
     { table: animalMovements, column: animalMovements.animalId },
     { table: animalStatusHistory, column: animalStatusHistory.animalId },
+    { table: mortalityRecords, column: mortalityRecords.animalId },
   ],
   // The plan's animal limit (402 PLAN_LIMIT_REACHED).
   async beforeCreate(tenantId, adding) {
@@ -516,4 +517,118 @@ export const statusHistoryCatalog = new Catalog({
     animalKey: { column: animalStatusHistory.animalId, catalog: animalCatalog, matchBy: animals.tag },
   },
   afterWrite: syncAnimalStatuses,
+});
+
+// ─── Mortality ───────────────────────────────────────────────────
+
+/** Reason written on the "dead" status change, e.g. "Mortality: Bloat" (for `m`, a mortality row). */
+const mortalityReason = sql`concat_ws(': ', 'Mortality', m.cause_of_death)`;
+
+/**
+ * After mortality records change, keeps each record's "dead" status change in step:
+ * 1. an empty batch becomes the animal's batch;
+ * 2. a deleted record (or one moved to another animal) drops its status change, and an
+ *    animal left with no status change at all gets back the status it had before;
+ * 3. a record without a status change gets a new "dead" one (date = death date);
+ * 4. an edited record's date and cause are copied to its status change;
+ * then the animals' herd statuses (and weight target progress) are refreshed.
+ */
+export async function syncMortality(tenantId: string) {
+  await db.execute(sql`
+    update ${mortalityRecords} as m set batch_id = a.batch_id
+    from ${animals} as a
+    where m.tenant_id = ${tenantId} and m.deleted_at is null and m.batch_id is null and a.id = m.animal_id and a.batch_id is not null
+  `);
+  await db.execute(sql`
+    with removed as (
+      update ${animalStatusHistory} as h set deleted_at = now(), deleted_by = m.deleted_by
+      from ${mortalityRecords} as m
+      where m.tenant_id = ${tenantId} and m.status_change_id = h.id and h.deleted_at is null
+        and (m.deleted_at is not null or h.animal_id <> m.animal_id)
+      returning h.id, h.animal_id, h.previous_status
+    )
+    update ${animals} as a set herd_status = coalesce(r.previous_status, 'in_herd')
+    from removed as r
+    where a.id = r.animal_id
+      and not exists (select 1 from ${animalStatusHistory} as x where x.animal_id = a.id and x.deleted_at is null and x.id not in (select id from removed))
+  `);
+  await db.execute(sql`
+    update ${mortalityRecords} as m set status_change_id = null
+    from ${animalStatusHistory} as h
+    where m.tenant_id = ${tenantId} and m.deleted_at is null and h.id = m.status_change_id and h.deleted_at is not null
+  `);
+  await db.execute(sql`
+    with added as (
+      insert into ${animalStatusHistory} (tenant_id, animal_id, new_status, change_date, reason, created_by, updated_by)
+      select m.tenant_id, m.animal_id, 'dead', m.death_date, ${mortalityReason}, m.created_by, m.updated_by
+      from ${mortalityRecords} as m
+      where m.tenant_id = ${tenantId} and m.deleted_at is null and m.status_change_id is null
+      returning id, animal_id
+    )
+    update ${mortalityRecords} as m set status_change_id = added.id
+    from added
+    where m.tenant_id = ${tenantId} and m.deleted_at is null and m.status_change_id is null and m.animal_id = added.animal_id
+  `);
+  await db.execute(sql`
+    update ${animalStatusHistory} as h set change_date = m.death_date, reason = ${mortalityReason}
+    from ${mortalityRecords} as m
+    where m.tenant_id = ${tenantId} and m.deleted_at is null and h.id = m.status_change_id
+      and (h.change_date is distinct from m.death_date or h.reason is distinct from ${mortalityReason})
+  `);
+  await syncAnimalStatuses(tenantId);
+  await syncWeightTargets(tenantId);
+}
+
+const deadAnimal = alias(animals, 'dead_animal');
+const deathBatch = alias(batches, 'death_batch');
+const reporter = alias(users, 'reporter');
+/** Yes / no columns are read as 'yes' | 'no' (the form's select values). */
+const yesNo = (column: PgColumn) => sql<'yes' | 'no'>`case when ${column} then 'yes' else 'no' end`;
+
+export const mortalityCatalog = new Catalog({
+  resource: 'mortality',
+  table: mortalityRecords,
+  fields: {
+    key: mortalityRecords.key,
+    animalKey: deadAnimal.key,
+    animalName: deadAnimal.tag,
+    deathDate: mortalityRecords.deathDate,
+    batchKey: deathBatch.key,
+    batchName: deathBatch.number,
+    causeOfDeath: mortalityRecords.causeOfDeath,
+    description: mortalityRecords.description,
+    autopsyPerformed: yesNo(mortalityRecords.autopsyPerformed),
+    autopsyFindings: mortalityRecords.autopsyFindings,
+    bookValue: mortalityRecords.bookValue,
+    insuranceClaim: yesNo(mortalityRecords.insuranceClaim),
+    insuranceAmount: mortalityRecords.insuranceAmount,
+    disposalMethod: mortalityRecords.disposalMethod,
+    disposalDate: mortalityRecords.disposalDate,
+    disposalCost: mortalityRecords.disposalCost,
+    veterinarian: mortalityRecords.veterinarian,
+    reportedByName: reporter.name,
+    notes: mortalityRecords.notes,
+    image: mortalityRecords.image,
+  },
+  joins: [
+    { table: deadAnimal, on: eq(deadAnimal.id, mortalityRecords.animalId) },
+    { table: deathBatch, on: eq(deathBatch.id, mortalityRecords.batchId), left: true },
+    { table: reporter, on: eq(reporter.id, mortalityRecords.createdBy), left: true },
+  ],
+  search: [mortalityRecords.causeOfDeath, mortalityRecords.veterinarian, mortalityRecords.notes],
+  // Mortality records have no name: newest first.
+  title: sql<string>`${mortalityRecords.deathDate}::text`,
+  orderBy: desc(mortalityRecords.deathDate),
+  // An animal dies once: one record per animal.
+  unique: [{ index: 'mortality_records_animal_uq', column: mortalityRecords.animalId, field: 'animalKey' }],
+  references: {
+    // Imports match the animal by ear tag and the batch by number.
+    animalKey: { column: mortalityRecords.animalId, catalog: animalCatalog, matchBy: animals.tag },
+    batchKey: { column: mortalityRecords.batchId, catalog: batchCatalog, matchBy: batches.number },
+  },
+  // The yes / no selects are stored as true / false.
+  encode(values) {
+    return { ...values, autopsyPerformed: values.autopsyPerformed === 'yes', insuranceClaim: values.insuranceClaim === 'yes' };
+  },
+  afterWrite: syncMortality,
 });

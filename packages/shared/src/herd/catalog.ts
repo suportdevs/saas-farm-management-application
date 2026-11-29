@@ -71,6 +71,20 @@ export const WEIGH_TYPES = [
   { value: 'program_check', label: 'Program check' },
 ] as const satisfies readonly CatalogChoice[];
 
+/** Yes / no choices (stored as true / false). */
+export const YES_NO = [
+  { value: 'yes', label: 'Yes' },
+  { value: 'no', label: 'No' },
+] as const satisfies readonly CatalogChoice[];
+
+/** How a dead animal's carcass was disposed of. */
+export const DISPOSAL_METHODS = [
+  { value: 'burial', label: 'Burial' },
+  { value: 'rendering', label: 'Rendering' },
+  { value: 'incineration', label: 'Incineration' },
+  { value: 'other', label: 'Other' },
+] as const satisfies readonly CatalogChoice[];
+
 /** Worked out from the latest weights: achieved at 100 %, missed when the date passes first. */
 export const WEIGHT_TARGET_STATUSES = [
   { value: 'active', label: 'Active' },
@@ -311,6 +325,38 @@ export const HERD_CATALOG = {
     ],
     filters: ['animal', 'change_date', 'previous_status', 'new_status'],
   },
+  mortality: {
+    module: 'herd',
+    path: 'herd/mortality',
+    eyebrow: 'Herd',
+    titleKey: 'animalName',
+    label: 'Mortality record',
+    plural: 'Mortality',
+    description: 'Deaths in the herd — cause, autopsy, financial loss and disposal. Saving a record marks the animal as dead.',
+    // A photo or scan of the record (e.g. the autopsy report).
+    image: true,
+    columns: [
+      // Only animals still in the herd can be chosen.
+      ref('animal', 'Animal', 'animals', 'BD-1024', { required: true, refFilters: { herd_status: 'in_herd' } }),
+      { key: 'deathDate', label: 'Death date', csv: 'death_date', input: 'date', required: true, defaultValue: 'today', example: '2025-06-01' },
+      ref('batch', 'Batch', 'batches', 'B-2025-01', { hint: 'Leave empty to use the animal’s batch.' }),
+      { key: 'causeOfDeath', label: 'Cause of death', csv: 'cause_of_death', example: 'Bloat' },
+      { key: 'description', label: 'Description', csv: 'description', input: 'textarea', list: false, example: 'Found dead in the pen in the morning' },
+      select('autopsyPerformed', 'autopsy_performed', 'Autopsy performed', YES_NO, 'No', { defaultValue: 'no', list: false }),
+      { key: 'autopsyFindings', label: 'Autopsy findings', csv: 'autopsy_findings', input: 'textarea', list: false, example: 'Rumen full of gas' },
+      { key: 'bookValue', label: 'Book value', csv: 'book_value', input: 'number', hint: 'Estimated value of the animal at death.', example: '65000' },
+      select('insuranceClaim', 'insurance_claim', 'Insurance claim', YES_NO, 'No', { defaultValue: 'no' }),
+      { key: 'insuranceAmount', label: 'Insurance amount', csv: 'insurance_amount', input: 'number', example: '50000' },
+      select('disposalMethod', 'disposal_method', 'Disposal method', DISPOSAL_METHODS, 'Burial'),
+      { key: 'disposalDate', label: 'Disposal date', csv: 'disposal_date', input: 'date', list: false, example: '2025-06-02' },
+      { key: 'disposalCost', label: 'Disposal cost', csv: 'disposal_cost', input: 'number', list: false, example: '1500' },
+      { key: 'veterinarian', label: 'Veterinarian', csv: 'veterinarian', list: false, example: 'Dr. Karim' },
+      // Who reported it (the created_by audit column), never typed in.
+      { key: 'reportedByName', label: 'Reported by', csv: 'reported_by', readOnly: true, example: '' },
+      { key: 'notes', label: 'Notes', csv: 'notes', input: 'textarea', list: false, example: '' },
+    ],
+    filters: ['animal', 'death_date', 'batch', 'disposal_method'],
+  },
   breeds: {
     module: 'herd',
     path: 'herd/breeds',
@@ -354,4 +400,4 @@ export const HERD_CATALOG = {
     ],
     filters: [],
   },
-} satisfies Record<'animals' | 'pens' | 'pen-types' | 'batches' | 'weights' | 'weight-targets' | 'movements' | 'status-history' | 'breeds' | 'color-markings' | 'warehouses', CatalogDefinition>;
+} satisfies Record<'animals' | 'pens' | 'pen-types' | 'batches' | 'weights' | 'weight-targets' | 'movements' | 'status-history' | 'mortality' | 'breeds' | 'color-markings' | 'warehouses', CatalogDefinition>;

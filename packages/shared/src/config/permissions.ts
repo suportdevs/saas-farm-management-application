@@ -48,7 +48,7 @@ export const PERMISSION_CONFIG = {
 
   herd: {
     label: 'Herd',
-    operations: { animal: 'Animal', pen: 'Pen', pen_type: 'Pen type', batch: 'Batch', weight: 'Weight', weight_target: 'Weight target', movement: 'Movement', status_change: 'Status change', breed: 'Breed', color_marking: 'Color marking', warehouse: 'Warehouse' },
+    operations: { animal: 'Animal', pen: 'Pen', pen_type: 'Pen type', batch: 'Batch', weight: 'Weight', weight_target: 'Weight target', movement: 'Movement', status_change: 'Status change', mortality: 'Mortality', breed: 'Breed', color_marking: 'Color marking', warehouse: 'Warehouse' },
     permissions: {
       ...catalogActions('animal', 'Animal'),
       ...catalogActions('pen', 'Pen'),
@@ -58,6 +58,7 @@ export const PERMISSION_CONFIG = {
       ...catalogActions('weight_target', 'Weight Target'),
       ...catalogActions('movement', 'Movement'),
       ...catalogActions('status_change', 'Status Change'),
+      ...catalogActions('mortality', 'Mortality'),
       ...catalogActions('breed', 'Breed'),
       ...catalogActions('color_marking', 'Color Marking'),
       ...catalogActions('warehouse', 'Warehouse'),
@@ -183,6 +184,7 @@ export const CATALOG_OPERATIONS: Record<CatalogResource, string> = {
   'weight-targets': 'herd.weight_target',
   movements: 'herd.movement',
   'status-history': 'herd.status_change',
+  mortality: 'herd.mortality',
   breeds: 'herd.breed',
   'color-markings': 'herd.color_marking',
   warehouses: 'herd.warehouse',

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { choice, decimal, optional, optionalDate, optionalRef, ref, required, requiredDate, status } from '../catalog/fields';
-import { ANIMAL_ORIGINS, ANIMAL_SEXES, ANIMAL_TYPES, BATCH_PURPOSES, BATCH_STATUSES, BREED_TYPES, HERD_STATUSES, MOVEMENT_REASONS, TARGET_WEIGHT_UNITS, WEIGH_METHODS, WEIGH_TYPES } from './catalog';
+import { ANIMAL_ORIGINS, ANIMAL_SEXES, ANIMAL_TYPES, BATCH_PURPOSES, BATCH_STATUSES, BREED_TYPES, DISPOSAL_METHODS, HERD_STATUSES, MOVEMENT_REASONS, TARGET_WEIGHT_UNITS, WEIGH_METHODS, WEIGH_TYPES, YES_NO } from './catalog';
 
 // Create / update bodies of the herd catalogs (the modal form and each import row).
 
@@ -94,6 +94,25 @@ export const statusChangeSchema = z.object({
   previousStatus: choice(HERD_STATUSES, 'Previous status'),
   newStatus: choice(HERD_STATUSES, 'New status', { required: true }),
   reason: optional(2000),
+});
+
+/** A death in the herd. Saving it marks the animal as dead (the API adds a status change). */
+export const mortalitySchema = z.object({
+  animalKey: ref('Choose an animal'),
+  deathDate: requiredDate('Death date'),
+  batchKey: optionalRef,
+  causeOfDeath: optional(255),
+  description: optional(2000),
+  autopsyPerformed: choice(YES_NO, 'Autopsy performed', { fallback: 'no' }),
+  autopsyFindings: optional(2000),
+  bookValue: decimal(99_999_999),
+  insuranceClaim: choice(YES_NO, 'Insurance claim', { fallback: 'no' }),
+  insuranceAmount: decimal(99_999_999),
+  disposalMethod: choice(DISPOSAL_METHODS, 'Disposal method'),
+  disposalDate: optionalDate,
+  disposalCost: decimal(99_999_999),
+  veterinarian: optional(150),
+  notes: optional(2000),
 });
 
 export const breedSchema = z.object({

@@ -7,3 +7,4 @@ Make programming mid level developer reading/manage friendly, don't make so comp
 don't create migration for permission
 always maintain softdelete
 audition columns (created_at, created_by, updated_at, updated_by, deleted_at, deleted_by)
+right the code moduler wise

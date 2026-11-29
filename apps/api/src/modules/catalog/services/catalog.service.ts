@@ -583,6 +583,9 @@ export class Catalog {
   private async assertUniqueRows(tenantId: string, rows: Values[]) {
     const errors: FieldErrors = {};
     for (const rule of this.config.unique) {
+      // Only text columns are checked here. A unique reference (one mortality record
+      // per animal) holds names in import rows, not ids: the unique index guards it.
+      if (this.config.references?.[rule.field]) continue;
       const column = this.csvColumn(rule.field);
       const seen = new Map<string, number>();
       rows.forEach((row, i) => {

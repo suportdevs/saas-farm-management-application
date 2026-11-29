@@ -9,6 +9,7 @@ import {
   penCatalog,
   penTypeCatalog,
   statusHistoryCatalog,
+  mortalityCatalog,
   warehouseCatalog,
   weightCatalog,
   weightTargetCatalog,
@@ -41,6 +42,7 @@ router.use('/:farm/herd/weights', catalogRouter(weightCatalog));
 router.use('/:farm/herd/weight-targets', catalogRouter(weightTargetCatalog));
 router.use('/:farm/herd/movements', catalogRouter(movementCatalog));
 router.use('/:farm/herd/status-history', catalogRouter(statusHistoryCatalog));
+router.use('/:farm/herd/mortality', catalogRouter(mortalityCatalog));
 router.use('/:farm/herd/breeds', catalogRouter(breedCatalog));
 router.use('/:farm/herd/color-markings', catalogRouter(colorMarkingCatalog));
 router.use('/:farm/herd/warehouses', catalogRouter(warehouseCatalog));

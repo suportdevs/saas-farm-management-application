@@ -195,7 +195,7 @@
       "idx": 27,
       "version": "7",
       "when": 1795522682778,
-      "tag": "0027_hr_feed_finish_receive",
+      "tag": "0027_feed_finish_receive",
       "breakpoints": true
     },
     {
@@ -210,6 +210,13 @@
       "version": "7",
       "when": 1795674097376,
       "tag": "0029_interface_language",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795947553679,
+      "tag": "0030_mortality_records",
       "breakpoints": true
     }
   ]

@@ -10,8 +10,8 @@ import { DISTRIBUTION_CATALOG } from '../distribution/catalog';
 import { customerSchema, customerTypeSchema, supplierSchema, supplierTypeSchema } from '../distribution/schemas';
 import type { CustomerRow, CustomerTypeRow, SupplierRow, SupplierTypeRow } from '../distribution/types';
 import { HERD_CATALOG } from '../herd/catalog';
-import { animalSchema, batchSchema, breedSchema, colorMarkingSchema, movementSchema, penSchema, penTypeSchema, statusChangeSchema, warehouseSchema, weightSchema, weightTargetSchema } from '../herd/schemas';
-import type { AnimalRow, BatchRow, BreedRow, ColorMarkingRow, PenRow, PenTypeRow, WeightRow } from '../herd/types';
+import { animalSchema, batchSchema, breedSchema, colorMarkingSchema, mortalitySchema, movementSchema, penSchema, penTypeSchema, statusChangeSchema, warehouseSchema, weightSchema, weightTargetSchema } from '../herd/schemas';
+import type { AnimalRow, BatchRow, BreedRow, ColorMarkingRow, MortalityRow, PenRow, PenTypeRow, WeightRow } from '../herd/types';
 import { HR_CATALOG } from '../hr/catalog';
 import { designationSchema, employeeSchema } from '../hr/schemas';
 import type { DesignationRow, EmployeeRow } from '../hr/types';
@@ -38,6 +38,7 @@ export const CATALOG_RESOURCES = [
   'weight-targets',
   'movements',
   'status-history',
+  'mortality',
   'breeds',
   'color-markings',
   'warehouses',
@@ -72,6 +73,7 @@ export const catalogSchemas = {
   'weight-targets': weightTargetSchema,
   movements: movementSchema,
   'status-history': statusChangeSchema,
+  mortality: mortalitySchema,
   breeds: breedSchema,
   'color-markings': colorMarkingSchema,
   warehouses: warehouseSchema,
@@ -95,6 +97,7 @@ export type CatalogRow =
   | PenTypeRow
   | BatchRow
   | WeightRow
+  | MortalityRow
   | BreedRow
   | ColorMarkingRow
   | SupplierRow

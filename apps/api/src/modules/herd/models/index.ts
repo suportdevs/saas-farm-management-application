@@ -10,3 +10,4 @@ export * from './animal-status-history.model';
 export * from './breed.model';
 export * from './color-marking.model';
 export * from './warehouse.model';
+export * from './mortality-record.model';

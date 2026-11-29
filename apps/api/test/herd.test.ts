@@ -568,3 +568,94 @@ describe('herd: color markings', () => {
     expect((await owner.c.get(`${base}/color-markings`)).body.rows).toHaveLength(3);
   });
 });
+
+describe('herd: mortality', () => {
+  it('records a death, marks the animal dead through a status change, and undoes it when deleted', async () => {
+    const { owner, base, post } = await setup();
+    const batch = await post('/batches', { number: 'B-M1', arrivalDate: '2025-01-01' });
+    const cow = await post('', { tag: 'MT-1', sex: 'female', batchKey: batch });
+    const other = await post('', { tag: 'MT-2', sex: 'male' });
+    const statusOf = async (key: string) => (await owner.c.get(base)).body.rows.find((r: { key: string }) => r.key === key).herdStatus;
+    const statusRows = async () => (await owner.c.get(`${base}/status-history`)).body.rows;
+
+    // Only animals still in the herd are offered.
+    expect((await owner.c.get(`${base}/options?herd_status=in_herd`)).body.options.map((o: { key: string }) => o.key)).toContain(cow);
+
+    const dead = await post('/mortality', {
+      animalKey: cow,
+      deathDate: '2025-06-01',
+      causeOfDeath: 'Bloat',
+      autopsyPerformed: 'Yes',
+      autopsyFindings: 'Rumen full of gas',
+      bookValue: '65000',
+      insuranceClaim: 'yes',
+      insuranceAmount: '50000',
+      disposalMethod: 'burial',
+      disposalDate: '2025-06-02',
+      disposalCost: '1500',
+      veterinarian: 'Dr. Karim',
+    });
+    const row = (await owner.c.get(`${base}/mortality`)).body.rows[0];
+    expect(row).toMatchObject({
+      key: dead,
+      animalName: 'MT-1',
+      batchName: 'B-M1', // empty batch → the animal's batch
+      causeOfDeath: 'Bloat',
+      autopsyPerformed: 'yes',
+      insuranceClaim: 'yes',
+      bookValue: 65000,
+      insuranceAmount: 50000,
+      disposalMethod: 'burial',
+      disposalCost: 1500,
+      veterinarian: 'Dr. Karim',
+    });
+    expect(row.reportedByName).toBeTruthy();
+
+    // The animal is dead, with a status change carrying the cause.
+    expect(await statusOf(cow)).toBe('dead');
+    expect(await statusRows()).toEqual([expect.objectContaining({ animalName: 'MT-1', previousStatus: 'in_herd', newStatus: 'dead', changeDate: '2025-06-01', reason: 'Mortality: Bloat' })]);
+
+    // An animal dies once.
+    const twice = await owner.c.post(`${base}/mortality`, { animalKey: cow, deathDate: '2025-06-03' });
+    expect(twice.status).toBe(422);
+    expect(twice.body.error.details.animalKey).toBeTruthy();
+
+    // Editing follows through to the status change; yes / no can be switched off.
+    expect((await owner.c.put(`${base}/mortality/${dead}`, { animalKey: cow, deathDate: '2025-05-30', causeOfDeath: 'Pneumonia', insuranceClaim: 'no' })).status).toBe(200);
+    expect((await owner.c.get(`${base}/mortality`)).body.rows[0]).toMatchObject({ insuranceClaim: 'no', autopsyPerformed: 'no', causeOfDeath: 'Pneumonia' });
+    expect(await statusRows()).toEqual([expect.objectContaining({ changeDate: '2025-05-30', reason: 'Mortality: Pneumonia' })]);
+
+    // Moving the record to another animal brings the first one back.
+    expect((await owner.c.put(`${base}/mortality/${dead}`, { animalKey: other, deathDate: '2025-05-30' })).status).toBe(200);
+    expect(await statusOf(cow)).toBe('in_herd');
+    expect(await statusOf(other)).toBe('dead');
+
+    // Deleting the record undoes the death.
+    expect((await owner.c.delete(`${base}/mortality/${dead}`)).status).toBe(204);
+    expect(await statusOf(other)).toBe('in_herd');
+    expect(await statusRows()).toEqual([]);
+
+    // Validation, filters and import (animal by ear tag, choices by label).
+    const bad = await owner.c.post(`${base}/mortality`, { disposalMethod: 'river' });
+    expect(Object.keys(bad.body.error.details).sort()).toEqual(['animalKey', 'deathDate', 'disposalMethod']);
+    const imported = await owner.c.post(`${base}/mortality/import`, { rows: [{ animal: 'MT-1', death_date: '2025-07-01', cause_of_death: 'Snake bite', disposal_method: 'Incineration', insurance_claim: 'Yes' }] });
+    expect(imported.status).toBe(201);
+    expect(await statusOf(cow)).toBe('dead');
+    expect((await owner.c.get(`${base}/mortality?disposal_method=incineration`)).body.rows).toEqual([expect.objectContaining({ animalName: 'MT-1', insuranceClaim: 'yes' })]);
+    expect((await owner.c.get(`${base}/mortality?q=snake`)).body.rows).toHaveLength(1);
+    // Importing a second record for the same animal is refused by the unique index.
+    expect((await owner.c.post(`${base}/mortality/import`, { rows: [{ animal: 'MT-1', death_date: '2025-07-02' }] })).status).toBe(422);
+  });
+
+  it('lets vets record deaths, workers only see them', async () => {
+    const { owner, farm, base, post } = await setup();
+    const cow = await post('', { tag: 'MV-1', sex: 'female' });
+    const vet = await inviteAndJoin(app, owner, farm.slug, 'veterinarian');
+    const worker = await inviteAndJoin(app, owner, farm.slug, 'worker');
+    expect((await worker.c.get(`${base}/mortality`)).status).toBe(200);
+    expect((await worker.c.post(`${base}/mortality`, { animalKey: cow, deathDate: '2025-06-01' })).status).toBe(403);
+    const made = await vet.c.post(`${base}/mortality`, { animalKey: cow, deathDate: '2025-06-01' });
+    expect(made.status).toBe(201);
+    expect((await vet.c.delete(`${base}/mortality/${made.body.key}`)).status).toBe(403);
+  });
+});
