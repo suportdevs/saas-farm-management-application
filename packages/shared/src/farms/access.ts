@@ -14,7 +14,7 @@
  */
 
 import { CATALOG_OPERATIONS, PERMISSION_CONFIG, type PermissionModuleConfig } from '../config/permissions';
-import type { CatalogResource } from '../products/catalog';
+import type { CatalogResource } from '../catalog/registry';
 import type { Capability } from '../subscriptions/plans';
 
 export const FARM_ROLES =['owner', 'manager', 'veterinarian', 'accountant', 'worker', 'viewer'] as const;
@@ -214,12 +214,29 @@ export const ACTION_CAPABILITIES: Record<string, Capability> = {
 };
 
 /** Business modules a farm can switch off. Team, billing, settings and activity always stay on. */
-export const TOGGLEABLE_MODULES = ['herd', 'milk', 'health', 'breeding', 'feed', 'products', 'finance', 'reports'] as const satisfies readonly PermissionModule[];
+export const TOGGLEABLE_MODULES = ['herd', 'milk', 'health', 'breeding', 'feed', 'products', 'distribution', 'purchase', 'hr', 'finance', 'reports'] as const satisfies readonly PermissionModule[];
 export type ToggleableModule = (typeof TOGGLEABLE_MODULES)[number];
 export const isToggleable = (m: PermissionModule): m is ToggleableModule => (TOGGLEABLE_MODULES as readonly string[]).includes(m);
 
-/** enabled · `plan` = not in the farm's plan (upgrade unlocks it) · `disabled` = switched off by the farm. */
-export type ModuleStatus = 'enabled' | 'plan' | 'disabled';
+/**
+ * How modules depend on each other:
+ *   requires — can't work without it (Feed stores warehouses and product sizes).
+ *              If a required module is off, this one is off too (status `needs`).
+ *   uses     — optional links (a batch's supplier). If the used module is off,
+ *              those fields are hidden; saved values are kept.
+ * Modules not listed here run on their own.
+ */
+export const MODULE_DEPENDENCIES: Partial<Record<PermissionModule, { requires?: PermissionModule[]; uses?: PermissionModule[] }>> = {
+  herd: { uses: ['distribution'] },
+  purchase: { requires: ['herd'], uses: ['distribution'] },
+  feed: { requires: ['herd', 'products'], uses: ['hr'] },
+};
+
+/**
+ * enabled · `plan` = not in the farm's plan (upgrade unlocks it) · `disabled` = switched off by the farm
+ * · `needs` = a module it requires is off (see MODULE_DEPENDENCIES).
+ */
+export type ModuleStatus = 'enabled' | 'plan' | 'disabled' | 'needs';
 
 export interface ModuleGate {
   capabilities: readonly Capability[];
@@ -230,8 +247,17 @@ export function moduleStatus(module: PermissionModule, gate: ModuleGate): Module
   if (isToggleable(module) && gate.disabledModules.includes(module)) return 'disabled';
   const needs = MODULE_CAPABILITIES[module];
   if (needs && !gate.capabilities.includes(needs)) return 'plan';
+  if (missingModules(module, gate).length) return 'needs';
   return 'enabled';
 }
+
+/** Required modules that aren't enabled, e.g. ['herd'] for Feed when Herd is switched off. */
+export const missingModules = (module: PermissionModule, gate: ModuleGate): PermissionModule[] =>
+  (MODULE_DEPENDENCIES[module]?.requires ?? []).filter((m) => moduleStatus(m, gate) !== 'enabled');
+
+/** Modules that require `module` (e.g. Feed and Purchases for Herd) — they stop when it is switched off. */
+export const dependentModules = (module: PermissionModule): PermissionModule[] =>
+  PERMISSION_MODULE_KEYS.filter((m) => MODULE_DEPENDENCIES[m]?.requires?.includes(module));
 
 export const moduleStatuses = (gate: ModuleGate) =>
   Object.fromEntries(PERMISSION_MODULE_KEYS.map((m) => [m, moduleStatus(m, gate)])) as Record<PermissionModule, ModuleStatus>;

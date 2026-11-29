@@ -1,4 +1,4 @@
-import type { CatalogChoice } from '../products/catalog';
+import type { CatalogChoice } from '../catalog/engine';
 
 /** Where the animals were bought. */
 export const PURCHASE_SOURCE_TYPES = [

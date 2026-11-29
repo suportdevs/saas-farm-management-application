@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import type { BankDetails, WeightRange } from '@kit/shared';
-import { Catalog } from '../../products';
+import { Catalog } from '../../catalog';
 import { customers, customerTypes, suppliers, supplierTypes } from '../models';
 
 type Values = Record<string, unknown>;

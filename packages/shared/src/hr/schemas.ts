@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { choice, decimal, optional, optionalDate, optionalEmail, optionalRef, required, status } from '../products/fields';
+import { choice, decimal, optional, optionalDate, optionalEmail, optionalRef, required, status } from '../catalog/fields';
 import { EMPLOYEE_GENDERS, EMPLOYMENT_TYPES } from './catalog';
 
 // Create / update bodies of the HR catalogs (the modal form and each import row).

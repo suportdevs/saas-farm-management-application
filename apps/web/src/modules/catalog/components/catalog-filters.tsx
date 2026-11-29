@@ -13,6 +13,7 @@ import type { ExportCriterion } from '@/lib/table-export';
 import { useT } from '@/i18n/provider';
 import { cn } from '@/lib/utils';
 import { useFarm } from '@/modules/farms/context';
+import { useColumnShown } from '../use-column-shown';
 import { CatalogSelect } from './catalog-select';
 
 export type FilterValues = Record<string, string>;
@@ -45,6 +46,7 @@ export function CatalogFilters({
   onApply: (values: FilterValues) => void;
 }) {
   const t = useT();
+  const isShown = useColumnShown();
   const [draft, setDraft] = useState<FilterValues>(values);
   // Changing a filter clears the ones that depend on it (category → product).
   const set = (key: string, value: string) =>
@@ -67,7 +69,7 @@ export function CatalogFilters({
   return (
     <form onSubmit={submit} className="border-b bg-muted/30 px-4 py-2.5">
       <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
-        {filterColumns(resource).map((c) => {
+        {filterColumns(resource).filter(isShown).map((c) => {
           const id = `filter-${c.csv}`;
           if (c.ref) {
             return (

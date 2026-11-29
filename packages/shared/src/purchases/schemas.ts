@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ANIMAL_SEXES, ANIMAL_TYPES } from '../herd/catalog';
-import { choice, decimal, optional, optionalDate, optionalRef, required, requiredDate } from '../products/fields';
+import { choice, decimal, optional, optionalDate, optionalRef, required, requiredDate } from '../catalog/fields';
 import { PURCHASE_MAX_ITEMS, PURCHASE_SOURCE_TYPES } from './constants';
 
 /** A money amount: empty → 0. */

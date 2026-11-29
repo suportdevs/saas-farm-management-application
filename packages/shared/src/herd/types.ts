@@ -1,4 +1,4 @@
-import type { Status } from '../products/catalog';
+import type { Status } from '../catalog/engine';
 import type { AnimalOrigin, AnimalSex, AnimalType, BatchPurpose, BatchStatus, BreedType, HerdStatus, TargetWeightUnit, WeighMethod, WeighType, WeightTargetStatus } from './catalog';
 
 /** Rows as listed by the API — only the columns the herd screens use. */

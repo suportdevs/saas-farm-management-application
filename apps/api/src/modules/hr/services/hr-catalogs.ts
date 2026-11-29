@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { Catalog } from '../../products';
+import { Catalog } from '../../catalog';
 import { designations, employees } from '../models';
 
 export const designationCatalog = new Catalog({

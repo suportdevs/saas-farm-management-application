@@ -52,6 +52,7 @@ import { usePreferences } from '@/components/shell/preferences-provider';
 import { useCan, useFarm } from '@/modules/farms/context';
 import type { ExportFormat } from '@/lib/table-export';
 import { catalogExportTable, displayValue, imageUrl, rowValue } from '../files';
+import { useColumnShown } from '../use-column-shown';
 import { useExportLock } from '@/modules/subscriptions/use-export-lock';
 import { ModuleExport } from './module-export';
 import { catalogCriteriaText, CatalogCriteria, CatalogFilters, filterParams, type FilterValues } from './catalog-filters';
@@ -99,8 +100,9 @@ export function CatalogManager({
   const plural = t(def.plural);
   const description = t(def.description);
   const eyebrow = def.eyebrow && t(def.eyebrow);
-  /** Table columns: details marked `list: false` stay in the modal and CSV only. */
-  const listColumns = columns.filter((c) => c.list !== false);
+  const isShown = useColumnShown();
+  /** Table columns: details marked `list: false` stay in the modal and CSV only; links to a switched-off module are hidden. */
+  const listColumns = columns.filter((c) => c.list !== false && isShown(c));
   /** What names a row: its name, or e.g. an animal's ear tag. */
   const titleOf = (row: CatalogRow) => rowValue(row, titleKeyOf(resource));
   const withStatus = hasStatus(resource);
@@ -185,7 +187,7 @@ export function CatalogManager({
       catalogCriteriaText(farm.slug, resource, query),
     ]);
     // The filters go on the PDF / Excel / print header.
-    return { ...catalogExportTable(resource, all, farm.name, format), criteria };
+    return { ...catalogExportTable(resource, all, farm.name, format, isShown), criteria };
   };
 
   const remove = (keys: string[]) =>

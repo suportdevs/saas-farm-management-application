@@ -16,7 +16,7 @@
  * off) to MODULE_CAPABILITIES / TOGGLEABLE_MODULES in farms/access.ts.
  */
 
-import type { CatalogResource } from '../products/catalog';
+import type { CatalogResource } from '../catalog/registry';
 
 export interface PermissionModuleConfig {
   label: string;

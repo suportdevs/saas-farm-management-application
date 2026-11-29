@@ -1,4 +1,4 @@
-import type { Status } from '../products/catalog';
+import type { Status } from '../catalog/engine';
 
 /** Rows as listed by the API — only the columns the distribution screens use. */
 export interface PartyTypeRow {

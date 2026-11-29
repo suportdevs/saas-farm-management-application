@@ -1,5 +1,5 @@
 import { index, integer, pgTable, text, varchar } from 'drizzle-orm/pg-core';
-import { base, audit, status, activeUnique } from './columns';
+import { base, audit, status, activeUnique } from '../../catalog/models/columns';
 import { units } from './unit.model';
 import { brands } from './brand.model';
 import { categories } from './category.model';

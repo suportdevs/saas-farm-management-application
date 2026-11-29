@@ -1,5 +1,5 @@
 import { index, integer, numeric, pgTable } from 'drizzle-orm/pg-core';
-import { activeUnique, audit, base } from '../../products/models/columns';
+import { activeUnique, audit, base } from '../../catalog/models/columns';
 import { partyColumns } from './party-columns';
 import { supplierTypes } from './supplier-type.model';
 

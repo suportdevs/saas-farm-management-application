@@ -4,7 +4,7 @@ import { CATALOG, isCatalogResource, type CatalogResource } from '@kit/shared';
 import {
   CatalogScreen,
   type CatalogSearchParams,
-} from '@/modules/products/components/catalog-screen';
+} from '@/modules/catalog/components/catalog-screen';
 
 type Props = {
   params: Promise<{ farm: string; resource: string }>;

@@ -220,6 +220,33 @@ describe('farm permissions', () => {
     expect((await worker.c.get(`${base}/products/sizes`)).status).toBe(200);
   });
 
+  it('switches Distribution, Purchases and HR off, and stops modules whose required module is off', async () => {
+    const owner = await signUp(app);
+    const { farm } = await createFarm(owner.c);
+    const base = `/api/farms/${farm.slug}`;
+
+    // Modules without required modules switch off on their own.
+    const off = await owner.c.patch(base, { disabledModules: ['distribution', 'purchase', 'hr'] });
+    expect(off.status).toBe(200);
+    expect(off.body.modules).toMatchObject({ distribution: 'disabled', purchase: 'disabled', hr: 'disabled', herd: 'enabled' });
+    expect((await owner.c.get(`${base}/distribution/suppliers`)).body.error.code).toBe('MODULE_DISABLED');
+    expect((await owner.c.get(`${base}/hr/employees`)).status).toBe(403);
+    expect((await owner.c.get(`${base}/purchases`)).status).toBe(403);
+    // Herd only uses Distribution (a batch's supplier): it keeps working.
+    expect((await owner.c.get(`${base}/herd/batches`)).status).toBe(200);
+
+    // Purchases requires Herd: with Herd off it is "needs", even though it is switched on.
+    const herdOff = await owner.c.patch(base, { disabledModules: ['herd'] });
+    expect(herdOff.body.modules).toMatchObject({ herd: 'disabled', purchase: 'needs', distribution: 'enabled' });
+    const blocked = await owner.c.get(`${base}/purchases`);
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.error).toMatchObject({ code: 'MODULE_NEEDS', message: 'Purchase needs Herd switched on' });
+    expect((await owner.c.get(`${base}/distribution/suppliers`)).status).toBe(200);
+
+    await owner.c.patch(base, { disabledModules: [] });
+    expect((await owner.c.get(`${base}/purchases`)).status).toBe(200);
+  });
+
   it('blocks escalation and locked keys', async () => {
     const owner = await signUp(app);
     const { farm } = await createFarm(owner.c);

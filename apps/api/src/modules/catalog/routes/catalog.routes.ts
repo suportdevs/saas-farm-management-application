@@ -8,7 +8,6 @@ import {
   catalogListSchema,
   catalogOptionsSchema,
   CATALOG_OPTION_READERS,
-  catalogPath,
   catalogPermission,
   permissionsWithAction,
   type CatalogAction,
@@ -21,7 +20,6 @@ import {
 import { limiter, validate } from '../../../core';
 import { requireFarm } from '../../farms';
 import { catalogController } from '../controllers/catalog.controller';
-import { catalogs } from '../services/catalog-definitions';
 import type { Catalog } from '../services/catalog.service';
 
 const importLimiter = limiter({ name: 'catalog-import', windowMs: 60 * 60 * 1000, limit: 30 });
@@ -96,8 +94,3 @@ export function catalogRouter(catalog: Catalog) {
 
   return router;
 }
-
-/** Mounted at /api/farms — each catalog at /api/farms/:farm/products/<resource>. */
-export const router = Router();
-
-for (const catalog of catalogs) router.use(`/:farm/${catalogPath(catalog.resource)}`, catalogRouter(catalog));

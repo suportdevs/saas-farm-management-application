@@ -40,8 +40,10 @@ export const imageUrl = (farmSlug: string, resource: CatalogResource, row: Catal
  * (CSV with the import headers, so it can be imported again); PDF, print and
  * copy show the list columns, as on screen.
  */
-export function catalogExportTable(resource: CatalogResource, rows: CatalogRow[], _farmName: string, format: ExportFormat): ExportTable {
-  const { plural, columns } = CATALOG[resource];
+/** `isShown` leaves out columns hidden on this farm (see useColumnShown). */
+export function catalogExportTable(resource: CatalogResource, rows: CatalogRow[], _farmName: string, format: ExportFormat, isShown: (c: CatalogColumn) => boolean = () => true): ExportTable {
+  const { plural } = CATALOG[resource];
+  const columns = CATALOG[resource].columns.filter(isShown);
   const shown = ['csv', 'excel', 'tsv', 'json'].includes(format) ? columns : columns.filter((c) => c.list !== false);
   return {
     filename: resource,

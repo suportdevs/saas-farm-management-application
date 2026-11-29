@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog } from '@/components/ui/dialog';
 import { api, errorMessage } from '@/lib/api';
-import { useCan, useFarm } from '@/modules/farms/context';
+import { useCan, useFarm, useModuleOn } from '@/modules/farms/context';
 import { useT } from '@/i18n/provider';
 import { money } from '../money';
 
@@ -24,6 +24,8 @@ type Action = 'confirm' | 'reset';
 export function FinishReceiveTable({ rows }: { rows: FinishReceiveRow[] }) {
   const router = useRouter();
   const { farm } = useFarm();
+  // Received by comes from HR: hidden while HR is off.
+  const hr = useModuleOn('hr');
   const t = useT();
   const canConfirm = useCan('feed.finish_receive_process');
   const canReset = useCan('feed.finish_receive_reset');
@@ -94,7 +96,7 @@ export function FinishReceiveTable({ rows }: { rows: FinishReceiveRow[] }) {
             <th className="px-4 py-3 font-medium">{t("Order no.")}</th>
             <th className="px-4 py-3 font-medium">{t("Receive date")}</th>
             <th className="px-4 py-3 font-medium">{t("Warehouse")}</th>
-            <th className="px-4 py-3 font-medium">{t("Received by")}</th>
+            {hr && <th className="px-4 py-3 font-medium">{t("Received by")}</th>}
             <th className="px-4 py-3 text-right font-medium">{t("Items")}</th>
             <th className="px-4 py-3 text-right font-medium">{t("Quantity")}</th>
             <th className="px-4 py-3 text-right font-medium">{t("Total amount")}</th>
@@ -116,7 +118,7 @@ export function FinishReceiveTable({ rows }: { rows: FinishReceiveRow[] }) {
               </td>
               <td className="px-4 py-3 tabular-nums">{r.receiveDate}</td>
               <td className="px-4 py-3">{r.warehouseName}</td>
-              <td className="px-4 py-3">{r.receivedByName ?? '—'}</td>
+              {hr && <td className="px-4 py-3">{r.receivedByName ?? '—'}</td>}
               <td className="px-4 py-3 text-right tabular-nums">{r.items}</td>
               <td className="px-4 py-3 text-right tabular-nums">{r.totalQuantity.toLocaleString()}</td>
               <td className="px-4 py-3 text-right font-medium tabular-nums">{money(farm, r.totalPrice)}</td>

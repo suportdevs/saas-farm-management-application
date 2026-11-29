@@ -15,8 +15,8 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError, api, errorMessage } from '@/lib/api';
-import { useCan, useFarm } from '@/modules/farms/context';
-import { CatalogSelect } from '@/modules/products/components/catalog-select';
+import { useCan, useFarm, useModuleOn } from '@/modules/farms/context';
+import { CatalogSelect } from '@/modules/catalog/components/catalog-select';
 import { useT } from '@/i18n/provider';
 import { money } from '../money';
 
@@ -37,6 +37,8 @@ export function PurchaseForm({ purchase }: { purchase?: PurchaseDetail }) {
   const t = useT();
   const router = useRouter();
   const { farm } = useFarm();
+  // Supplier and broker come from Distribution: hidden while it is off (saved values are kept).
+  const distribution = useModuleOn('distribution');
   const canSave = useCan(purchase ? 'purchase.purchase_edit' : 'purchase.purchase_create');
   const canDelete = useCan('purchase.purchase_delete');
   const listHref = `/farms/${farm.slug}/purchases`;
@@ -153,12 +155,16 @@ export function PurchaseForm({ purchase }: { purchase?: PurchaseDetail }) {
                 <Input id="p-haat" value={header.haatName} onChange={(e) => set('haatName', e.target.value)} placeholder="Gabtoli haat" />
               </Field>
             )}
-            <Field id="p-supplier" label="Supplier" error={errors.supplierKey}>
-              <CatalogSelect id="p-supplier" resource="suppliers" value={header.supplierKey} initialLabel={purchase?.supplierName ?? undefined} onChange={(v) => set('supplierKey', v)} placeholder="Choose a supplier" clearable />
-            </Field>
-            <Field id="p-broker" label="Broker" error={errors.brokerKey} hint="Brokers are suppliers too (e.g. type “Broker”).">
-              <CatalogSelect id="p-broker" resource="suppliers" value={header.brokerKey} initialLabel={purchase?.brokerName ?? undefined} onChange={(v) => set('brokerKey', v)} placeholder="Choose a broker" clearable />
-            </Field>
+            {distribution && (
+              <>
+                <Field id="p-supplier" label="Supplier" error={errors.supplierKey}>
+                  <CatalogSelect id="p-supplier" resource="suppliers" value={header.supplierKey} initialLabel={purchase?.supplierName ?? undefined} onChange={(v) => set('supplierKey', v)} placeholder="Choose a supplier" clearable />
+                </Field>
+                <Field id="p-broker" label="Broker" error={errors.brokerKey} hint="Brokers are suppliers too (e.g. type “Broker”).">
+                  <CatalogSelect id="p-broker" resource="suppliers" value={header.brokerKey} initialLabel={purchase?.brokerName ?? undefined} onChange={(v) => set('brokerKey', v)} placeholder="Choose a broker" clearable />
+                </Field>
+              </>
+            )}
             <Field id="p-batch" label="Batch" error={errors.batchKey} hint="The animals join this batch.">
               <CatalogSelect id="p-batch" resource="batches" value={header.batchKey} initialLabel={purchase?.batchName ?? undefined} onChange={(v) => set('batchKey', v)} placeholder="Choose a batch" clearable />
             </Field>

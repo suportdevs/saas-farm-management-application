@@ -3,7 +3,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { db, validationError } from '../../../core';
 import { users } from '../../../db/schema';
 import { supplierCatalog, suppliers } from '../../distribution';
-import { Catalog } from '../../products';
+import { Catalog } from '../../catalog';
 import { assertWithinLimit } from '../../subscriptions';
 import { animalMovements, animals, animalStatusHistory, batches, breeds, colorMarkings, pens, penTypes, warehouses, weightRecords, weightTargets } from '../models';
 

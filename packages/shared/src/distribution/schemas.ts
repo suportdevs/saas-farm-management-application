@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { decimal, optional, optionalEmail, optionalRef, required, status } from '../products/fields';
+import { decimal, optional, optionalEmail, optionalRef, required, status } from '../catalog/fields';
 
 // Create / update bodies of the distribution catalogs (the modal form and each import row).
 

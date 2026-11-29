@@ -1,117 +1,9 @@
 /**
- * The catalog engine: one definition per resource drives the API (validation,
- * import, filters), the web table, the create/edit modal, the filter panel and
- * the CSV import/export format — add a column here and it shows up everywhere.
- *
- * Products and their master data are defined in this file; other modules add
- * their own definitions (herd: animals and pens, in herd/catalog.ts).
+ * Products module catalogs: products, product sizes and their master data
+ * (categories, brands, units, sizes, colors). The engine is in ../catalog.
  */
-
-import { DISTRIBUTION_CATALOG } from '../distribution/catalog';
-import { HR_CATALOG } from '../hr/catalog';
-import { HERD_CATALOG } from '../herd/catalog';
-
-export const CATALOG_RESOURCES = [
-  'products',
-  'product-sizes',
-  'categories',
-  'brands',
-  'units',
-  'sizes',
-  'colors',
-  // Herd module
-  'animals',
-  'pens',
-  'pen-types',
-  'batches',
-  'weights',
-  'weight-targets',
-  'movements',
-  'status-history',
-  'breeds',
-  'color-markings',
-  'warehouses',
-  // Distribution module
-  'suppliers',
-  'supplier-types',
-  'customers',
-  'customer-types',
-  // HR module
-  'designations',
-  'employees',
-] as const;
-export type CatalogResource = (typeof CATALOG_RESOURCES)[number];
-
-/** A choice of a `select` input: stored value and label (import accepts either). */
-export interface CatalogChoice {
-  value: string;
-  label: string;
-}
-
-export interface CatalogColumn {
-  /** Property on a list row. */
-  key: string;
-  /** Property in the create/update body. Defaults to `key`. */
-  field?: string;
-  label: string;
-  /** Column header in import/export files, and the filter's URL parameter. */
-  csv: string;
-  required?: boolean;
-  input?: 'text' | 'textarea' | 'color' | 'number' | 'status' | 'date' | 'select';
-  /** Choices of a `select` input. */
-  options?: readonly CatalogChoice[];
-  /** Value a new row starts with in the form (e.g. a select's usual choice; `today` for a date). */
-  defaultValue?: string;
-  /** The form shows a searchable select of this catalog; the row shows the referenced name. */
-  ref?: CatalogResource;
-  /**
-   * Another column's `csv`: this select's choices are narrowed by that column's value
-   * (sent as a filter to the options endpoint), and it is cleared when that value changes.
-   */
-  dependsOn?: string;
-  /** Fixed filters for a reference select, e.g. `{ sex: 'female' }` so only cows can be a mother. */
-  refFilters?: Record<string, string>;
-  /** Help text under the form field. */
-  hint?: string;
-  /** `false`: shown in the modal and CSV files but not as a list column (keeps wide records readable). */
-  list?: false;
-  /** Shown in the form, table and filters but not stored on this table (and not imported). */
-  virtual?: boolean;
-  /** Worked out by the API (e.g. a count): shown in the list and exports, never in the form or imports. */
-  readOnly?: true;
-  /** Sample value written to the import template. */
-  example: string;
-}
-
-export interface CatalogDefinition {
-  /** The permission module it belongs to: its keys are `<module>.<operation>_<action>`. */
-  module: 'products' | 'herd' | 'distribution' | 'hr';
-  /** URL path under /farms/:farm — the same for the API and the web app. */
-  path: string;
-  /** Small heading above the page title, e.g. "Product catalog". */
-  eyebrow: string;
-  /** Row property that names a row (aria labels, delete prompts). Defaults to `name`. */
-  titleKey?: string;
-  label: string;
-  plural: string;
-  description: string;
-  columns: CatalogColumn[];
-  /** Columns (by `csv`) offered in the advanced filter, besides the created-date range. */
-  filters: string[];
-  /** Rows can carry one image (uploaded separately from the form body). */
-  image?: boolean;
-}
-
-// ─── Status ──────────────────────────────────────────────────────
-
-export const STATUS = { active: 1, inactive: 0 } as const;
-export type Status = (typeof STATUS)[keyof typeof STATUS];
-export const STATUS_OPTIONS = [
-  { value: '1', label: 'Active' },
-  { value: '0', label: 'Inactive' },
-] as const;
-export const statusLabel = (status: unknown) =>
-  Number(status) === STATUS.active ? 'Active' : 'Inactive';
+import type { CatalogColumn, CatalogDefinition } from '../catalog/engine';
+import type { CatalogResource } from '../catalog/registry';
 
 // ─── Definitions ─────────────────────────────────────────────────
 
@@ -161,7 +53,7 @@ const ref = (
   example,
 });
 
-const PRODUCT_CATALOG = {
+export const PRODUCT_CATALOG = {
   products: {
     module: 'products',
     path: 'products',
@@ -267,44 +159,3 @@ const PRODUCT_CATALOG = {
     filters: [],
   },
 } satisfies Record<string, CatalogDefinition>;
-
-/** Every catalog, by resource: products here, the herd's in herd/catalog.ts. */
-export const CATALOG: Record<CatalogResource, CatalogDefinition> = { ...PRODUCT_CATALOG, ...HERD_CATALOG, ...DISTRIBUTION_CATALOG, ...HR_CATALOG };
-
-
-export const isCatalogResource = (v: unknown): v is CatalogResource =>
-  typeof v === 'string' && (CATALOG_RESOURCES as readonly string[]).includes(v);
-
-/** Path under /farms/:farm — the same for the API and the web app (`products`, `products/units`…). */
-export const catalogPath = (resource: CatalogResource) => CATALOG[resource].path;
-
-/** Row property that names a row (`name`, or e.g. an animal's ear tag). */
-export const titleKeyOf = (resource: CatalogResource) => CATALOG[resource].titleKey ?? 'name';
-
-/** Body key of a column. */
-export const fieldOf = (c: CatalogColumn) => c.field ?? c.key;
-
-export const hasStatus = (resource: CatalogResource) =>
-  CATALOG[resource].columns.some((c) => c.input === 'status');
-
-/** Columns of import files and the import template (virtual and read-only columns aren't stored). */
-export const importColumns = (resource: CatalogResource) =>
-  CATALOG[resource].columns.filter((c) => !c.virtual && !c.readOnly);
-
-/** Columns of the create/edit modal (read-only ones are worked out by the API). */
-export const formColumns = (resource: CatalogResource) => CATALOG[resource].columns.filter((c) => !c.readOnly);
-
-export const filterColumns = (resource: CatalogResource) =>
-  CATALOG[resource].filters.map((csv) => CATALOG[resource].columns.find((c) => c.csv === csv)!);
-
-/** Most rows a single import may contain. */
-export const CATALOG_IMPORT_LIMIT = 1000;
-/** Most rows an export or print returns. */
-export const CATALOG_EXPORT_LIMIT = 10_000;
-/** Most choices a searchable select loads at once. */
-export const CATALOG_OPTIONS_LIMIT = 50;
-
-/** Image uploads: accepted types (checked by file signature) and the size limit. */
-export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
-export type ImageType = (typeof IMAGE_TYPES)[number];
-export const IMAGE_MAX_BYTES = 2 * 1024 * 1024;

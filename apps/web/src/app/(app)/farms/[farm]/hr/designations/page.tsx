@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CatalogScreen, type CatalogSearchParams } from '@/modules/products/components/catalog-screen';
+import { CatalogScreen, type CatalogSearchParams } from '@/modules/catalog/components/catalog-screen';
 
 export const metadata: Metadata = { title: 'Designations' };
 

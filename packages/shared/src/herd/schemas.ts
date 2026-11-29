@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { choice, decimal, optional, optionalDate, optionalRef, ref, required, requiredDate, status } from '../products/fields';
+import { choice, decimal, optional, optionalDate, optionalRef, ref, required, requiredDate, status } from '../catalog/fields';
 import { ANIMAL_ORIGINS, ANIMAL_SEXES, ANIMAL_TYPES, BATCH_PURPOSES, BATCH_STATUSES, BREED_TYPES, HERD_STATUSES, MOVEMENT_REASONS, TARGET_WEIGHT_UNITS, WEIGH_METHODS, WEIGH_TYPES } from './catalog';
 
 // Create / update bodies of the herd catalogs (the modal form and each import row).

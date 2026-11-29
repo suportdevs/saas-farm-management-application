@@ -1,5 +1,5 @@
 import { date, index, integer, numeric, pgTable, text, varchar, type AnyPgColumn } from 'drizzle-orm/pg-core';
-import { activeUnique, audit, base } from '../../products/models/columns';
+import { activeUnique, audit, base } from '../../catalog/models/columns';
 import { batches } from './batch.model';
 import { pens } from './pen.model';
 

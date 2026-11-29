@@ -24,6 +24,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { api, errorMessage } from '@/lib/api';
 import { handleFormError } from '@/lib/form';
 import { useFarm } from '@/modules/farms/context';
+import { useColumnShown } from '../use-column-shown';
 import { imageUrl, rowValue } from '../files';
 import { CatalogSelect } from './catalog-select';
 import { ImageField, type ImageChange } from './image-field';
@@ -60,6 +61,7 @@ export function CatalogFormDialog({
   const label = t(CATALOG[resource].label);
   // Read-only columns (e.g. a batch's animal counts) are worked out by the API.
   const columns = formColumns(resource);
+  const isShown = useColumnShown();
   const path = `/farms/${farm.slug}/${catalogPath(resource)}`;
   const currentImage = row && hasImage ? imageUrl(farm.slug, resource, row) : null;
   const [image, setImage] = useState<ImageChange>({ type: 'keep' });
@@ -215,7 +217,8 @@ export function CatalogFormDialog({
             <ImageField currentUrl={currentImage} onChange={setImage} />
           </div>
         )}
-        {columns.map((c) => (
+        {/* Links to a switched-off module are hidden; their saved values stay in the form. */}
+        {columns.filter(isShown).map((c) => (
           <Field
             key={c.key}
             id={`catalog-${fieldOf(c)}`}

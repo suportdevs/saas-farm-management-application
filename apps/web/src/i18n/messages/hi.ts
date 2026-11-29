@@ -568,4 +568,5 @@ export const hi: Record<string, string> = {
   "Any broker": "कोई भी दलाल",
   "Any animal": "कोई भी पशु",
   "Broker": "दलाल",
+  "{module} needs {modules} switched on.": "{module} के लिए {modules} चालू होना ज़रूरी है।",
 };

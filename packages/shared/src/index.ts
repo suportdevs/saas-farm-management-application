@@ -9,6 +9,7 @@ export * from './config/permissions';
 export * from './farms';
 export * from './subscriptions';
 export * from './platform';
+export * from './catalog';
 export * from './products';
 export * from './herd';
 export * from './distribution';

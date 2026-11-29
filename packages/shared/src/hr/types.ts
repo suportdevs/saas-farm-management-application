@@ -1,4 +1,4 @@
-import type { Status } from '../products/catalog';
+import type { Status } from '../catalog/engine';
 import type { EmployeeGender, EmploymentType } from './catalog';
 
 export interface DesignationRow {

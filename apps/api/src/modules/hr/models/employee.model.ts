@@ -1,5 +1,5 @@
 import { date, index, integer, numeric, pgTable, text, varchar } from 'drizzle-orm/pg-core';
-import { activeUnique, audit, base, status } from '../../products/models/columns';
+import { activeUnique, audit, base, status } from '../../catalog/models/columns';
 import { designations } from './designation.model';
 
 // NOTE: keep imports in model files relative — drizzle-kit loads them directly.

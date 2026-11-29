@@ -1,12 +1,12 @@
 /**
- * HR catalogs: designations and employees. Same engine as the product catalog
- * (see products/catalog.ts) — one definition drives the API, the list, the
+ * HR catalogs: designations and employees. Built on the catalog
+ * engine (see ../catalog) — one definition drives the API, the list, the
  * create/edit modal, the filters and CSV import/export.
  *
- * Only types are imported from products/catalog.ts: it imports this file.
+ * Only types are imported from ../catalog: its registry imports this file.
  */
 
-import type { CatalogChoice, CatalogColumn, CatalogDefinition } from '../products/catalog';
+import type { CatalogChoice, CatalogColumn, CatalogDefinition } from '../catalog/engine';
 
 export const EMPLOYEE_GENDERS = [
   { value: 'male', label: 'Male' },

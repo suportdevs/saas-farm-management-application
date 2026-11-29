@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Check, Lock } from 'lucide-react';
-import type { FarmContext, PermissionModule } from '@kit/shared';
+import { missingModules, type FarmContext, type PermissionModule } from '@kit/shared';
 import { buttonClasses } from '@/components/ui/button';
 import { getT } from '@/i18n/server';
 import { getPlans } from '@/modules/subscriptions/server';
@@ -9,7 +9,8 @@ import { ALL_MODULES } from '@/modules/farms/navigation';
 /**
  * Shown instead of a module's page when the farm can't use the module: it isn't
  * in the plan (with the cheapest plan that has it and a link to billing) or it
- * was switched off in farm settings. Returns null when the module is enabled.
+ * was switched off in farm settings, or a module it needs is off (Feed needs
+ * Herd). Returns null when the module is enabled.
  */
 export async function ModuleLocked({ ctx, module }: { ctx: FarmContext; module: PermissionModule }) {
   const status = ctx.modules[module];
@@ -21,6 +22,8 @@ export async function ModuleLocked({ ctx, module }: { ctx: FarmContext; module: 
   const plans = status === 'plan' ? await getPlans() : [];
   const cheapest = mod?.capability ? plans.find((p) => p.capabilities.includes(mod.capability!)) : undefined;
   const Icon = mod?.icon;
+  // Labels of the required modules that are off (status "needs").
+  const needs = status === 'needs' ? missingModules(module, { capabilities: ctx.capabilities, disabledModules: ctx.farm.disabledModules }).map((m) => t(ALL_MODULES.find((x) => x.slug === m || x.permissionModule === m)?.label ?? m)) : [];
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -45,7 +48,16 @@ export async function ModuleLocked({ ctx, module }: { ctx: FarmContext; module: 
             </ul>
           )}
           <div className="mt-8 flex flex-wrap items-center gap-3 border-t pt-6 text-sm">
-            {status === 'disabled' ? (
+            {status === 'needs' ? (
+              <>
+                <p className="text-muted-foreground">{t('{module} needs {modules} switched on.', { module: label, modules: needs.join(', ') })}</p>
+                {ctx.membership.permissions.includes('farm.update') && (
+                  <Link href={`/farms/${slug}/settings#modules`} className={buttonClasses('outline', 'sm')}>
+                    {t('Manage modules')}
+                  </Link>
+                )}
+              </>
+            ) : status === 'disabled' ? (
               <>
                 <p className="text-muted-foreground">{t('{module} is switched off for this farm.', { module: label })}</p>
                 {ctx.membership.permissions.includes('farm.update') && (

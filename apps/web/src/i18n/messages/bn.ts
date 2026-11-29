@@ -568,4 +568,5 @@ export const bn: Record<string, string> = {
   "Any broker": "যেকোনো দালাল",
   "Any animal": "যেকোনো পশু",
   "Broker": "দালাল",
+  "{module} needs {modules} switched on.": "{module} চালাতে {modules} চালু থাকতে হবে।",
 };

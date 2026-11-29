@@ -198,23 +198,40 @@ update users set is_developer = true, role = 'admin' where email = 'owner@exampl
 `farm.subscription_cancel_scheduled|resumed`, `farm.payment_succeeded|failed`); a failed payment also emails every owner.
 Subscribe the webhook to `invoice.paid` and `invoice.payment_failed` in addition to the `customer.subscription.*` events.
 
+### Modules run on their own
+
+Each business module can be switched off per farm (Farm settings → Modules; `TOGGLEABLE_MODULES`). How modules depend on
+each other is declared in one place, `MODULE_DEPENDENCIES` in `packages/shared/src/farms/access.ts`:
+
+- `requires` — can't work without it: Feed requires Herd (warehouses) and Products (product sizes); Purchases requires Herd (each
+  line adds an animal). While a required module is off the module's status is `needs`: the API answers 403 `MODULE_NEEDS`
+  and its pages show why (`ModuleLocked`).
+- `uses` — optional links: Herd and Purchases use Distribution (supplier, broker), Feed uses HR (received by). While the used
+  module is off those fields, columns, filters and download columns are hidden (`useModuleOn`, `useColumnShown`); saved values are kept.
+
+A new module that depends on another adds one line there; module pages check `ctx.modules.<module> !== 'enabled'` → `<ModuleLocked>`.
+
 To give a new module keys, add it to `PERMISSION_MODULES` (and its defaults to `ROLE_PERMISSIONS`), then guard each route with
 `requireFarm('<module>.<action>')` and each button with `useCan('<module>.<action>')`.
 
-### Products module (catalog engine)
+### Catalog engine (used by Products, Herd, Distribution, HR)
 
-Products, product sizes, categories, brands, units, sizes and colors share one engine: list/search/paginate,
+The engine is its own folder in each layer — it is not part of any business module, so each module can be
+switched off or removed on its own. Products, product sizes, categories, brands, units, sizes, colors, the herd,
+distribution and HR lists all share it: list/search/paginate,
 advanced filters, create & edit (modal, searchable and dependent selects), soft delete, bulk delete, status toggle, product images, CSV import
 (all-or-nothing, row-level errors), export, print and an import template.
 
-- Columns (table, modal, filters, CSV headers, template examples): `packages/shared/src/products/catalog.ts`
-- Validation (body, import row, filters): `packages/shared/src/products/schemas.ts`
-- Tables: `apps/api/src/modules/products/models/` (one per table, shared columns in `columns.ts`) — every table has `tenant_id` (the farm); `id` is internal, `key` (uuid) is public; rows are soft-deleted; `status` is 1 = active, 0 = inactive
-- One `new Catalog({...})` per resource in `apps/api/src/modules/products/services/catalog-definitions.ts` (engine: `services/catalog.service.ts`; one `controllers/catalog.controller.ts` serves every catalog) — `fields` is exactly what a list row returns; `references` and `usedBy` declare foreign keys and delete protection
+- Engine: `packages/shared/src/catalog/` (`engine.ts` types, `fields.ts` validators, `schemas.ts` import/list/filter queries,
+  `registry.ts` = the one list of every module's catalogs), `apps/api/src/modules/catalog/` (`Catalog` class, `catalogRouter`,
+  shared table columns in `models/columns.ts`), `apps/web/src/modules/catalog/` (CatalogManager, form, filters, import, selects)
+- A module's own catalogs: columns in `packages/shared/src/<module>/catalog.ts`, body schemas in `<module>/schemas.ts`
+- Tables: `apps/api/src/modules/<module>/models/` (one per table, shared columns from `catalog/models/columns.ts`) — every table has `tenant_id` (the farm); `id` is internal, `key` (uuid) is public; rows are soft-deleted; `status` is 1 = active, 0 = inactive
+- One `new Catalog({...})` per resource in the module (e.g. `apps/api/src/modules/products/services/catalog-definitions.ts`), mounted with `catalogRouter` from `../catalog` — `fields` is exactly what a list row returns; `references` and `usedBy` declare foreign keys and delete protection
 - Each new product gets a default product size (no size); deleting a product deletes its sizes. Images are stored under `UPLOAD_DIR` (`apps/api/src/lib/storage.ts`) — mount a volume there in production
 - Endpoints per catalog under `/api/farms/:farm/products[/<resource>]`: `GET /`, `/export`, `/options`, `POST /`, `/import`, `/bulk-delete`, `/toggle-status`, `PUT|DELETE /:key`, `GET|PUT|DELETE /:key/image`
 
-To add a catalog: add it to `CATALOG_RESOURCES`/`CATALOG` and `catalogSchemas`, add a table, a `Catalog` definition, then
+To add a catalog: add it to `CATALOG_RESOURCES`/`CATALOG`/`catalogSchemas`/`CatalogRow` in `packages/shared/src/catalog/registry.ts`, add a table, a `Catalog` definition, then
 `npm run db:generate -- --name <name>`. The web page and sidebar link pick it up automatically.
 
 ---
@@ -286,7 +303,9 @@ apps/
       farms/                 Tenant core (farms, members, roles, invitations, activity)
       subscriptions/         Plans, trials, limits, Stripe billing
       platform/              Operator console (stats, tenants, manual plans, suspensions)
+      catalog/               Catalog engine (not a business module): Catalog class, catalogRouter, shared columns
       products/              Product catalog (products, sizes, categories, brands, units, colors)
+      herd/ distribution/ purchases/ hr/ feed/   Operation modules
       <module>/              each: models/ · services/ · controllers/ · routes/ · index.ts
       app-modules.ts         Product modules, in dependency order (hand-maintained)
       registry.ts            Kit-installed modules (generated by the CLI)

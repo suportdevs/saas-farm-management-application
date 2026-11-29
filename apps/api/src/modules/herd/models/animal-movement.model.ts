@@ -1,5 +1,5 @@
 import { date, index, integer, pgTable, text, varchar } from 'drizzle-orm/pg-core';
-import { audit, base } from '../../products/models/columns';
+import { audit, base } from '../../catalog/models/columns';
 import { animals } from './animal.model';
 import { pens } from './pen.model';
 

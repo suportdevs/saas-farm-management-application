@@ -41,7 +41,8 @@ function farmSections(current: FarmSummary | undefined): NavSection[] {
       const status = l.module && current.modules[l.module];
       if (status === 'disabled') return [];
       // Not in the plan: still listed, with a lock, so the upgrade is discoverable.
-      if (status === 'plan') return [{ ...l, locked: true, children: undefined }];
+      // A module it needs is off (Feed without Herd): also listed with a lock; its page says why.
+      if (status === 'plan' || status === 'needs') return [{ ...l, locked: true, children: undefined }];
       if (!allowed(l.permission)) return [];
       return [l.children ? { ...l, children: l.children.filter((c) => allowed(c.permission)) } : l];
     }),

@@ -11,7 +11,9 @@ import {
   MILK_UNITS,
   UNIT_LABELS,
   WEIGHT_UNITS,
+  dependentModules,
   MODULE_CAPABILITIES,
+  MODULE_DEPENDENCIES,
   PERMISSION_MODULES,
   TOGGLEABLE_MODULES,
   type ToggleableModule,
@@ -30,7 +32,7 @@ import { ApiError, api, errorMessage } from '@/lib/api';
 import { useFarm } from '@/modules/farms/context';
 import { usePlans } from '@/modules/subscriptions/use-plans';
 import { formatMoney } from '@/lib/format';
-import { siteUrl } from '@/lib/utils';
+import { cn, siteUrl } from '@/lib/utils';
 import { CountryOptions, CurrencyOptions, LocaleOptions, TimeZoneOptions } from '@/modules/farms/components/locale-options';
 
 type Editable = Omit<FarmProfile, 'id' | 'goals' | 'disabledModules' | 'suspendedAt' | 'suspendedReason' | 'createdAt' | 'totalArea' | 'herdSize'> & {
@@ -329,6 +331,8 @@ function ModulesSection() {
             const capability = MODULE_CAPABILITIES[m];
             const inPlan = modules[m] !== 'plan';
             const cheapest = capability ? plans.find((p) => p.capabilities.includes(capability)) : undefined;
+            const requires = (MODULE_DEPENDENCIES[m]?.requires ?? []).map((r) => PERMISSION_MODULES[r].label);
+            const usedBy = dependentModules(m).map((d) => PERMISSION_MODULES[d].label);
             return (
               <li key={m} className="flex items-center gap-4 px-4 py-3">
                 <div className="min-w-0 flex-1">
@@ -338,6 +342,14 @@ function ModulesSection() {
                       <Lock className="h-3 w-3" /> Needs the {cheapest?.name ?? 'a higher'} plan
                     </p>
                   )}
+                  {/* How it depends on the other modules (MODULE_DEPENDENCIES). */}
+                  {requires.length > 0 && (
+                    <p className={cn('text-xs', modules[m] === 'needs' ? 'text-warning' : 'text-muted-foreground')}>
+                      Needs {requires.join(', ')}
+                      {modules[m] === 'needs' && ' — switch it on to use this module'}
+                    </p>
+                  )}
+                  {usedBy.length > 0 && <p className="text-xs text-muted-foreground">Switching it off also stops {usedBy.join(', ')}</p>}
                 </div>
                 <label className="relative inline-flex cursor-pointer items-center">
                   <input

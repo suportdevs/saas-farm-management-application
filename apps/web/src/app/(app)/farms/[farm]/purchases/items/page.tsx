@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ModuleLocked } from '@/components/app/module-locked';
 import { Search, ShoppingCart } from 'lucide-react';
 import { ANIMAL_SEXES, ANIMAL_TYPES, choiceLabel, PURCHASE_SOURCE_TYPES } from '@kit/shared';
 import { ColumnToggle } from '@/components/app/column-toggle';
@@ -21,7 +22,7 @@ import { getFarmContext } from '@/modules/farms/server';
 import { PurchaseItemsExport } from '@/modules/purchases/components/purchase-items-export';
 import { money, sourceLabel } from '@/modules/purchases/money';
 import { getPurchaseItems, optionName } from '@/modules/purchases/server';
-import { CatalogFilterSelect } from '@/modules/products/components/catalog-filter-select';
+import { CatalogFilterSelect } from '@/modules/catalog/components/catalog-filter-select';
 
 export const metadata: Metadata = { title: 'Purchase items' };
 
@@ -31,6 +32,10 @@ type Search = { q?: string; source_type?: string; from?: string; to?: string; ba
 export default async function PurchaseItemsPage({ params, searchParams }: { params: Promise<{ farm: string }>; searchParams: Promise<Search> }) {
   const [{ farm: slug }, query] = await Promise.all([params, searchParams]);
   const ctx = await getFarmContext(slug);
+  // Switched off, or Herd (which it needs) is off: explain instead of a 404.
+  if (ctx.modules.purchase !== 'enabled') return <ModuleLocked ctx={ctx} module="purchase" />;
+  // Supplier and broker come from Distribution: hidden while it is switched off.
+  const distribution = ctx.modules.distribution === 'enabled';
   const t = await getT(slug);
   if (!ctx.membership.permissions.includes('purchase.purchase_list')) notFound();
 
@@ -42,8 +47,8 @@ export default async function PurchaseItemsPage({ params, searchParams }: { para
   // Names of the chosen batch / supplier / broker / animal: for the chips and the selects.
   const [batchName, supplierName, brokerName, animalName] = await Promise.all([
     optionName(slug, 'batches', query.batch),
-    optionName(slug, 'suppliers', query.supplier),
-    optionName(slug, 'suppliers', query.broker),
+    distribution ? optionName(slug, 'suppliers', query.supplier) : undefined,
+    distribution ? optionName(slug, 'suppliers', query.broker) : undefined,
     optionName(slug, 'animals', query.animal),
   ]);
   const names = { batch: batchName, supplier: supplierName, broker: brokerName, animal: animalName };
@@ -87,8 +92,12 @@ export default async function PurchaseItemsPage({ params, searchParams }: { para
                 <span className="text-muted-foreground">–</span>
                 <Input type="date" name="to" defaultValue={query.to} aria-label={t('To date')} className="h-8 w-36 text-xs" />
                 <CatalogFilterSelect resource="batches" name="batch" defaultValue={query.batch} label={names.batch} placeholder="Any batch" />
-                <CatalogFilterSelect resource="suppliers" name="supplier" defaultValue={query.supplier} label={names.supplier} placeholder="Any supplier" />
-                <CatalogFilterSelect resource="suppliers" name="broker" defaultValue={query.broker} label={names.broker} placeholder="Any broker" />
+                {distribution && (
+                  <>
+                    <CatalogFilterSelect resource="suppliers" name="supplier" defaultValue={query.supplier} label={names.supplier} placeholder="Any supplier" />
+                    <CatalogFilterSelect resource="suppliers" name="broker" defaultValue={query.broker} label={names.broker} placeholder="Any broker" />
+                  </>
+                )}
                 <Select className="h-8 text-xs" name="type" defaultValue={query.type ?? ''} aria-label={t('Animal type')}>
                   <option value="">{t('Any animal type')}</option>
                   {ANIMAL_TYPES.map((tp) => (
@@ -120,7 +129,7 @@ export default async function PurchaseItemsPage({ params, searchParams }: { para
                 <th className="px-4 py-3 font-medium">{t('Purchase no.')}</th>
                 <th className="px-4 py-3 font-medium">{t('Date')}</th>
                 <th className="px-4 py-3 font-medium">{t('Source')}</th>
-                <th className="px-4 py-3 font-medium">{t('Supplier')}</th>
+                {distribution && <th className="px-4 py-3 font-medium">{t('Supplier')}</th>}
                 <th className="px-4 py-3 font-medium">{t('Batch')}</th>
                 <th className="px-4 py-3 font-medium">{t('Ear tag')}</th>
                 <th className="px-4 py-3 font-medium">{t('Name')}</th>
@@ -146,7 +155,7 @@ export default async function PurchaseItemsPage({ params, searchParams }: { para
                     {t(sourceLabel(r.sourceType))}
                     {r.haatName && <span className="block text-xs text-muted-foreground">{r.haatName}</span>}
                   </td>
-                  <td className="px-4 py-3">{r.supplierName ?? '—'}</td>
+                  {distribution && <td className="px-4 py-3">{r.supplierName ?? '—'}</td>}
                   <td className="px-4 py-3">{r.batchName ?? '—'}</td>
                   <td className="px-4 py-3 font-medium">{r.tag}</td>
                   <td className="px-4 py-3">{r.name ?? '—'}</td>

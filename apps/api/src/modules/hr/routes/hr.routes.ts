@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { catalogRouter } from '../../products';
+import { catalogRouter } from '../../catalog';
 import { designationCatalog, employeeCatalog } from '../services/hr-catalogs';
 
 /**

@@ -1,5 +1,5 @@
 import { pgTable, text, varchar } from 'drizzle-orm/pg-core';
-import { base, audit, activeUnique } from './columns';
+import { base, audit, activeUnique } from '../../catalog/models/columns';
 
 export const categories = pgTable(
   'categories',

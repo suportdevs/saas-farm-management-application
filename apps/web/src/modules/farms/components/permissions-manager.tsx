@@ -187,9 +187,15 @@ export function Matrix({
                     <Badge
                       variant={status[m] === 'plan' ? 'warning' : 'default'}
                       className="ml-2"
-                      title={status[m] === 'plan' ? 'Saved, but has no effect until the plan includes this module' : 'Switched off in farm settings'}
+                      title={
+                        status[m] === 'plan'
+                          ? 'Saved, but has no effect until the plan includes this module'
+                          : status[m] === 'needs'
+                            ? 'A module it needs is switched off in farm settings'
+                            : 'Switched off in farm settings'
+                      }
                     >
-                      {status[m] === 'plan' ? 'Not in plan' : 'Switched off'}
+                      {status[m] === 'plan' ? 'Not in plan' : status[m] === 'needs' ? 'Needs another module' : 'Switched off'}
                     </Badge>
                   )}
                 </th>

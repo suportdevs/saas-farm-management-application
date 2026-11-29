@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, type ReactNode } from 'react';
-import type { Capability, FarmContext, Permission } from '@kit/shared';
+import type { Capability, FarmContext, Permission, PermissionModule } from '@kit/shared';
 
 const Ctx = createContext<FarmContext | null>(null);
 
@@ -23,6 +23,14 @@ export function useOptionalFarm(): FarmContext | null {
 
 export function useCan(permission: Permission): boolean {
   return useFarm().membership.permissions.includes(permission);
+}
+
+/**
+ * Is the module usable on this farm: in the plan, switched on, and the modules
+ * it needs are on too. Optional links to a module that is off are hidden.
+ */
+export function useModuleOn(module: PermissionModule): boolean {
+  return useFarm().modules[module] === 'enabled';
 }
 
 export function useHasCapability(capability: Capability): boolean {

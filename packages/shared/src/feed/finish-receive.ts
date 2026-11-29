@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { decimal, optional, optionalDate, optionalRef, ref, required, requiredDate } from '../products/fields';
+import { decimal, optional, optionalDate, optionalRef, ref, required, requiredDate } from '../catalog/fields';
 
 /**
  * Finish receive: finished feed / goods received into a warehouse against an

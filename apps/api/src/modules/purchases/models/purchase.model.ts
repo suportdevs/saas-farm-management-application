@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import { check, date, index, integer, numeric, pgTable, text, varchar } from 'drizzle-orm/pg-core';
 import { suppliers } from '../../distribution/models/supplier.model';
 import { batches } from '../../herd/models/batch.model';
-import { activeUnique, audit, base } from '../../products/models/columns';
+import { activeUnique, audit, base } from '../../catalog/models/columns';
 
 // NOTE: keep imports in model files relative — drizzle-kit loads them directly.
 

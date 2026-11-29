@@ -17,8 +17,8 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError, api, errorMessage } from '@/lib/api';
-import { useCan, useFarm } from '@/modules/farms/context';
-import { CatalogSelect } from '@/modules/products/components/catalog-select';
+import { useCan, useFarm, useModuleOn } from '@/modules/farms/context';
+import { CatalogSelect } from '@/modules/catalog/components/catalog-select';
 import { useT } from '@/i18n/provider';
 import { money } from '../money';
 
@@ -57,6 +57,8 @@ function withAmounts<T extends Amounts>(row: T, field: keyof Amounts, value: str
 export function FinishReceiveForm({ receive }: { receive?: FinishReceiveDetail }) {
   const router = useRouter();
   const { farm } = useFarm();
+  // Received by comes from HR: hidden while HR is off (a saved value is kept).
+  const hr = useModuleOn('hr');
   const t = useT();
   const processed = receive?.status === FINISH_RECEIVE_STATUS.processed;
   const canSave = useCan(receive ? 'feed.finish_receive_edit' : 'feed.finish_receive_create') && !processed;
@@ -229,9 +231,11 @@ export function FinishReceiveForm({ receive }: { receive?: FinishReceiveDetail }
             <Field id="fr-warehouse" label={t("Warehouse")} error={errors.warehouseKey}>
               <CatalogSelect id="fr-warehouse" resource="warehouses" value={header.warehouseKey} initialLabel={receive?.warehouseName} onChange={(v) => set('warehouseKey', v)} placeholder={t("Choose a warehouse")} />
             </Field>
-            <Field id="fr-by" label={t("Received by")} error={errors.receivedByKey}>
-              <CatalogSelect id="fr-by" resource="employees" value={header.receivedByKey} initialLabel={receive?.receivedByName ?? undefined} onChange={(v) => set('receivedByKey', v)} placeholder={t("Choose an employee")} clearable />
-            </Field>
+            {hr && (
+              <Field id="fr-by" label={t("Received by")} error={errors.receivedByKey}>
+                <CatalogSelect id="fr-by" resource="employees" value={header.receivedByKey} initialLabel={receive?.receivedByName ?? undefined} onChange={(v) => set('receivedByKey', v)} placeholder={t("Choose an employee")} clearable />
+              </Field>
+            )}
             <Field id="fr-note" label={t("Note")} error={errors.note} className="sm:col-span-2 lg:col-span-4">
               <Textarea id="fr-note" rows={2} value={header.note} onChange={(e) => set('note', e.target.value)} />
             </Field>

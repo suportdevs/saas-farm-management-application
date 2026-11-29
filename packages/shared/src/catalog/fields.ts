@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { STATUS, type CatalogChoice } from './catalog';
+import { STATUS, type CatalogChoice } from './engine';
 
 /**
  * Field validators shared by every catalog's create/update body (products,

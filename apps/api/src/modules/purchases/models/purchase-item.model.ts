@@ -1,6 +1,6 @@
 import { index, integer, numeric, pgTable } from 'drizzle-orm/pg-core';
 import { animals } from '../../herd/models/animal.model';
-import { audit, base } from '../../products/models/columns';
+import { audit, base } from '../../catalog/models/columns';
 import { purchases } from './purchase.model';
 
 // NOTE: keep imports in model files relative — drizzle-kit loads them directly.

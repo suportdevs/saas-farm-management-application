@@ -1,12 +1,12 @@
 /**
- * Distribution catalogs: suppliers, customers and their types. Same engine as
- * the product catalog (see products/catalog.ts) — one definition drives the
+ * Distribution catalogs: suppliers, customers and their types. Built on the
+ * catalog engine (see ../catalog) — one definition drives the
  * API, the list, the create/edit modal, the filters and CSV import/export.
  *
- * Only types are imported from products/catalog.ts: it imports this file.
+ * Only types are imported from ../catalog: its registry imports this file.
  */
 
-import type { CatalogColumn, CatalogDefinition } from '../products/catalog';
+import type { CatalogColumn, CatalogDefinition } from '../catalog/engine';
 
 /** A reference to a type catalog: `type` → row `typeName`, body `typeKey`. */
 const typeRef = (resource: 'supplier-types' | 'customer-types', example: string): CatalogColumn => ({

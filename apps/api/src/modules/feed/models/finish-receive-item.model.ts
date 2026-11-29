@@ -1,5 +1,5 @@
 import { index, integer, numeric, pgTable, smallint } from 'drizzle-orm/pg-core';
-import { audit, base } from '../../products/models/columns';
+import { audit, base } from '../../catalog/models/columns';
 import { productSizes } from '../../products/models/product-size.model';
 import { finishReceives } from './finish-receive.model';
 

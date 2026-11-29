@@ -1,6 +1,6 @@
 import { boolean, integer, numeric, pgTable, text, uuid, varchar } from 'drizzle-orm/pg-core';
 import { farms } from '../../farms/models/farm.model';
-import { activeUnique, audit } from '../../products/models/columns';
+import { activeUnique, audit } from '../../catalog/models/columns';
 
 // NOTE: keep imports in model files relative — drizzle-kit loads them directly.
 

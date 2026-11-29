@@ -7,6 +7,7 @@ import { useFarm } from '@/modules/farms/context';
 import { useExportLock } from '@/modules/subscriptions/use-export-lock';
 import { useT } from '@/i18n/provider';
 import { catalogExportTable } from '../files';
+import { useColumnShown } from '../use-column-shown';
 
 type CatalogModule = (typeof CATALOG)[CatalogResource]['module'];
 
@@ -19,6 +20,7 @@ export function ModuleExport({ module }: { module: CatalogModule }) {
   const { farm, membership } = useFarm();
   const exportLock = useExportLock();
   const t = useT();
+  const isShown = useColumnShown();
   const resources = (Object.keys(CATALOG) as CatalogResource[]).filter(
     (r) => CATALOG[r].module === module && membership.permissions.includes(catalogPermission(r, 'export')),
   );
@@ -36,7 +38,7 @@ export function ModuleExport({ module }: { module: CatalogModule }) {
         const lists = await Promise.all(
           resources.map(async (r) => {
             const { rows } = await api.get<{ rows: CatalogRow[] }>(`/farms/${farm.slug}/${catalogPath(r)}/export`);
-            const table = catalogExportTable(r, rows, farm.name, format);
+            const table = catalogExportTable(r, rows, farm.name, format, isShown);
             return { title: table.title, headers: table.headers, rows: table.rows };
           }),
         );

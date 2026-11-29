@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { catalogRouter } from '../../products';
+import { catalogRouter } from '../../catalog';
 import {
   animalCatalog,
   batchCatalog,

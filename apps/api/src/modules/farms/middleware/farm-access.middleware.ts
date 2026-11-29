@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import { MODULE_CAPABILITIES, PERMISSION_MODULES, permissionBlock, type FarmRole, type OrgRole, type Permission, type PermissionModule } from '@kit/shared';
+import { missingModules, MODULE_CAPABILITIES, PERMISSION_MODULES, permissionBlock, type FarmRole, type OrgRole, type Permission, type PermissionModule } from '@kit/shared';
 import { AppError, forbidden, isDeveloper, notFound, unauthorized } from '../../../core';
 import type { Farm, FarmMemberRow } from '../models';
 import { findMembership, touchAccess } from '../services/member.service';
@@ -55,6 +55,10 @@ export function requireFarm(permissions?: Permission | Permission[], opts: { all
       const block = permissionBlock(permission, row.gate);
       if (block === 'disabled') {
         throw forbidden(`${PERMISSION_MODULES[module].label} is switched off for this farm`, 'MODULE_DISABLED');
+      }
+      if (block === 'needs') {
+        const missing = missingModules(module, row.gate).map((m) => PERMISSION_MODULES[m].label).join(', ');
+        throw forbidden(`${PERMISSION_MODULES[module].label} needs ${missing} switched on`, 'MODULE_NEEDS');
       }
       if (block === 'plan') {
         const what = MODULE_CAPABILITIES[module] && !row.gate.capabilities.includes(MODULE_CAPABILITIES[module]) ? PERMISSION_MODULES[module].label : 'This feature';
